@@ -53,10 +53,17 @@ class PythonProfile(RepoProfile):
         with open(self._env_yml) as f:
             reqs = f.read()
 
+        import os
+        token = os.getenv("GITHUB_TOKEN")
+        if token:
+            clone_url = f"https://x-access-token:{token}@github.com/{self.mirror_name}"
+        else:
+            clone_url = f"https://github.com/{self.mirror_name}"
+
         setup_commands = [
             "#!/bin/bash",
             "set -euxo pipefail",
-            f"git clone -o origin https://github.com/{self.mirror_name} /{ENV_NAME}",
+            f"git clone -o origin {clone_url} /{ENV_NAME}",
             f"cd /{ENV_NAME}",
             "source /opt/miniconda3/bin/activate",
             f"cat <<'{HEREDOC_DELIMITER}' > {PATH_TO_REQS}\n{reqs}\n{HEREDOC_DELIMITER}",
@@ -411,7 +418,7 @@ class Gpxpy09fc46b3(PythonProfile):
     test_cmd: str = (
         "source /opt/miniconda3/bin/activate; "
         f"conda activate {ENV_NAME}; "
-        "pytest test.py --verbose --color=no --tb=no --disable-warnings"
+        "pytest --verbose --color=no --tb=no --disable-warnings"
     )
 
 

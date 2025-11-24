@@ -94,6 +94,16 @@ class RepoProfile(ABC, metaclass=SingletonMeta):
     _cache_mirror_exists = None
     _cache_image_exists = None
 
+    def _get_clone_url(self, org: str, repo_name: str) -> str:
+        """
+        Get the git clone URL, using GITHUB_TOKEN for HTTPS authentication if available,
+        otherwise falling back to SSH.
+        """
+        token = os.getenv("GITHUB_TOKEN")
+        if token:
+            return f"https://x-access-token:{token}@github.com/{org}/{repo_name}.git"
+        return f"git@github.com:{org}/{repo_name}.git"
+
     ### START: Properties, Methods that *do not* require (re-)implementation ###
 
     @property
@@ -194,8 +204,9 @@ class RepoProfile(ABC, metaclass=SingletonMeta):
         self.api.repos.create_in_org(self.org_gh, self.repo_name)
 
         # Clone the repository
+        clone_url = self._get_clone_url(self.owner, self.repo)
         subprocess.run(
-            f"git clone git@github.com:{self.owner}/{self.repo}.git {self.repo_name}",
+            f"git clone {clone_url} {self.repo_name}",
             shell=True,
             check=True,
             stdout=subprocess.DEVNULL,
@@ -224,7 +235,7 @@ class RepoProfile(ABC, metaclass=SingletonMeta):
                 "git add .",
                 "git commit --no-gpg-sign -m 'Initial commit'",
                 "git branch -M main",
-                f"git remote add origin git@github.com:{self.mirror_name}.git",
+                f"git remote add origin {self._get_clone_url(self.org_gh, self.repo_name)}",
                 "git push -u origin main",
             ]
         )
@@ -255,10 +266,11 @@ class RepoProfile(ABC, metaclass=SingletonMeta):
             )
         dest = self.repo_name if not dest else dest
         if not os.path.exists(dest):
+            clone_url = self._get_clone_url(self.org_gh, self.repo_name)
             clone_cmd = (
-                f"git clone git@github.com:{self.mirror_name}.git"
+                f"git clone {clone_url}"
                 if dest is None
-                else f"git clone git@github.com:{self.mirror_name}.git {dest}"
+                else f"git clone {clone_url} {dest}"
             )
             subprocess.run(
                 clone_cmd,
