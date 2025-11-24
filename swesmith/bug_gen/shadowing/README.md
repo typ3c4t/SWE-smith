@@ -12,23 +12,28 @@ Operationally, the shadowing-bug generator takes in a real function or module, i
 
 1.  **Environment Setup**: Ensure you are running on a Linux machine (e.g., Ubuntu) with Docker installed, as SWE-smith does not support macOS or Windows.
 
-    If you are planning to run validation/evaluation, you must set the following environment variables to point to your own GitHub and Docker Hub accounts, effectively overriding the default `swesmith` and `jyangballin` organizations.
+2.  **Configuration (.env)**:
+    Create a `.env` file in the root of the repository. This setup uses a **Token-Only Authentication** strategy to ensure portability without SSH keys. This approach allows the system (and Docker containers) to clone private repositories/mirrors using your GitHub token.
 
     ```bash
-    export SWESMITH_ORG_GH="<your-github-username>"
-    export SWESMITH_ORG_DH="<your-dockerhub-username>"
+    # .env
+    SWESMITH_ORG_GH="<your-github-username>"
+    SWESMITH_ORG_DH="<your-dockerhub-username>"
+    GITHUB_TOKEN="<your-github-pat>"  # Required: Classic PAT with 'repo' scope
+    MODEL="claude-sonnet-4-5"
     ```
 
-2.  **Generate Bugs**: Use the `shadowing.generate` module to create bugs for a specific repository.
+3.  **Generate Bugs**:
+    Run the generation script, ensuring the `.env` variables are loaded.
 
     ```bash
-    python -m swesmith.bug_gen.shadowing.generate <repo_name> \
+    export $(grep -v '^#' .env | xargs) && \
+    python3 -m swesmith.bug_gen.shadowing.generate <repo_name> \
       --config_file configs/bug_gen/shadowing.yml \
-      --model <your_model> \
+      --model $MODEL \
       --n_bugs 1
     ```
 
     *   `<repo_name>`: The name of the repo as recognized by SWE-smith (e.g., `tkrajina__gpxpy.09fc46b3`).
-    *   `<your_model>`: The LLM model to use (e.g., `openai/gpt-4o`, `anthropic/claude-3-5-sonnet-20240620`).
 
     This will generate patch files and metadata in `logs/bug_gen/<repo_name>/`.
