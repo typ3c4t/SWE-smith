@@ -3,6 +3,7 @@ Purpose: Repo-wide constants
 """
 
 import hashlib
+import os
 import random
 import string
 
@@ -26,8 +27,8 @@ LOG_DIR_RUN_VALIDATION = Path("logs/run_validation")
 LOG_DIR_TASKS = Path("logs/task_insts")
 LOG_TEST_OUTPUT_PRE_GOLD = "test_output_pre_gold.txt"
 MAX_INPUT_TOKENS = 128000
-ORG_NAME_DH = "jyangballin"
-ORG_NAME_GH = "swesmith"
+ORG_NAME_DH = os.getenv("SWESMITH_ORG_DH")
+ORG_NAME_GH = os.getenv("SWESMITH_ORG_GH")
 PREFIX_BUG = "bug"
 PREFIX_METADATA = "metadata"
 REF_SUFFIX = ".ref"

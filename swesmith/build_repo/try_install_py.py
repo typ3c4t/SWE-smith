@@ -67,8 +67,14 @@ def main(
     try:
         # Shallow clone repository at the specified commit
         if not os.path.exists(p.repo):
+            token = os.getenv("GITHUB_TOKEN")
+            if token:
+                clone_url = f"https://x-access-token:{token}@github.com/{p.owner}/{p.repo}.git"
+            else:
+                clone_url = f"git@github.com:{p.owner}/{p.repo}.git"
+
             subprocess.run(
-                f"git clone git@github.com:{p.owner}/{p.repo}.git",
+                f"git clone {clone_url}",
                 check=True,
                 shell=True,
                 stdout=subprocess.DEVNULL,
@@ -137,8 +143,12 @@ def main(
             f.write(
                 "\n".join(
                     [
-                        "#!/bin/bash\n",
-                        f"git clone git@github.com:{p.owner}/{p.repo}.git",
+                        "#!/bin/bash",
+                        "if [ -z \"$GITHUB_TOKEN\" ]; then",
+                        f"    git clone git@github.com:{p.owner}/{p.repo}.git",
+                        "else",
+                        f"    git clone https://x-access-token:$GITHUB_TOKEN@github.com/{p.owner}/{p.repo}.git",
+                        "fi",
                         f"git checkout {p.commit}",
                     ]
                     + install_lines
